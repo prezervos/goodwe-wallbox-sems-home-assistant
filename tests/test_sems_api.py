@@ -1036,13 +1036,19 @@ def test_current_session_rejects_explicit_wrong_identity(reported, accepted):
 
 
 @pytest.mark.parametrize("state", ["0", "6", "8"])
-def test_incomplete_v3_uses_validated_modern_source_without_extra_login(state):
+@pytest.mark.parametrize("timed_out", [False, True])
+def test_unavailable_v3_uses_validated_modern_source_without_extra_login(state, timed_out):
     api = _make_api()
     api._ensure_plant_id = MagicMock(return_value="PLANT")
     api._build_web_headers = MagicMock(return_value={})
     api._ensure_web_token = MagicMock(return_value=True)
-    api._observation_reader = MagicMock()
-    api._observation_reader.read.side_effect = sems_api_module.IncompleteCloudReport("no timestamp")
+    legacy_post = MagicMock(side_effect=sems_api_module.requests.exceptions.ReadTimeout())
+    if timed_out:
+        api._observation_reader._token_provider = lambda: {"token": "test"}
+        api._observation_reader._session = MagicMock(post=legacy_post)
+    else:
+        api._observation_reader = MagicMock()
+        api._observation_reader.read.side_effect = sems_api_module.IncompleteCloudReport("no timestamp")
     api.fetch_last_charge = MagicMock(return_value={
         "last_charge_work_status": int(state), "last_charge_power": 4.2 if state == "6" else None,
     })
@@ -1059,7 +1065,10 @@ def test_incomplete_v3_uses_validated_modern_source_without_extra_login(state):
     assert first["lastUpdate"] == "2026-10-29 11:57:26"
     assert first["power"] == (4.2 if state == "6" else None)
     assert get.call_count == 2
-    api._observation_reader.read.assert_called_once_with("TEST")
+    if timed_out:
+        legacy_post.assert_called_once()
+    else:
+        api._observation_reader.read.assert_called_once_with("TEST")
     api._ensure_web_token.assert_not_called()
     assert api.fetch_last_charge.call_count == (0 if state == "0" else 2)
     api.close()

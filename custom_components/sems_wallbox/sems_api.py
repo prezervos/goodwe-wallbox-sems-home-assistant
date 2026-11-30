@@ -28,7 +28,7 @@ from homeassistant import exceptions
 from .cloud_command import CloudCommandError, CloudIdentityError, CloudSettingError, SettingOutcome
 from .cloud_http import SEMS_USER_AGENT
 from .cloud_rate_limit import CloudRateLimitedError, CloudRequestGate
-from .cloud_observation import CloudAuthenticationError, IncompleteCloudReport
+from .cloud_observation import CloudAuthenticationError, IncompleteCloudReport, LegacyStatusTimeout
 from .cloud_data import TransientCloudReport, equipment_report, modern_status_observation
 from .operation_budget import BudgetCancelled, cloud_detail_retry_delays, request_timeout, serialized_request
 
@@ -856,14 +856,14 @@ class SemsApi:
 
     @_serialized_web_request
     def fetch_status_observation(self, wallbox_sn):
-        """Read timestamped telemetry, using modern sources for incomplete v3 data."""
+        """Read timestamped telemetry, using modern sources for incomplete or timed-out v3 data."""
         if time.monotonic() >= self._legacy_status_retry_at:
             try:
                 return self._observation_reader.read(wallbox_sn)
-            except IncompleteCloudReport:
-                # Do not probe the incomplete legacy response on every normal poll.
+            except (IncompleteCloudReport, LegacyStatusTimeout) as exc:
+                # Leave time for modern telemetry while the legacy route is unhealthy.
                 self._legacy_status_retry_at = time.monotonic() + 300
-                _LOGGER.debug("Legacy report lacks a timestamp; using SEMS+ device information")
+                _LOGGER.debug("%s; using SEMS+ device information", exc)
         # Equipment and session endpoints may settle at different times after
         # Stop. Retry reads only; never infer idle or replay the original command.
         for delay in (2.0, 5.0, None):
