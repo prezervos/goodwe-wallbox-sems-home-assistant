@@ -10,6 +10,9 @@ import struct
 from dataclasses import dataclass
 
 
+_STATUS_FRAME_LENGTHS = (239, 247)
+
+
 @dataclass(frozen=True)
 class NativeFrame:
     """A complete frame whose declared length and checksum were verified."""
@@ -93,8 +96,9 @@ def check_serial(serial: str) -> bytes:
 
 def identifies(packet: NativeFrame, serial: str) -> bool:
     """Check serial-bearing messages against the configured device."""
-    sizes = {102: 69, 104: 239, 106: 122, 202: 319, 2104: 239}
-    return len(packet.raw) == sizes.get(packet.command) and packet.raw[34:66].rstrip(
+    sizes = {102: (69,), 104: _STATUS_FRAME_LENGTHS, 106: (122,),
+             202: (319,), 2104: _STATUS_FRAME_LENGTHS}
+    return len(packet.raw) in sizes.get(packet.command, ()) and packet.raw[34:66].rstrip(
         b"\0"
     ) == check_serial(serial)
 
@@ -156,7 +160,7 @@ def acknowledgement(packet: NativeFrame) -> bytes | None:
         command, body = 105, bytes(139)
     elif packet.command == 102 and len(packet.raw) == 69:
         command, body = 101, bytes(6)
-    elif packet.command == 104 and len(packet.raw) == 239 and packet.raw[67] == 1:
+    elif packet.command == 104 and len(packet.raw) in _STATUS_FRAME_LENGTHS and packet.raw[67] == 1:
         command, body = 103, bytes(3) + b"\x01"
     else:
         return None

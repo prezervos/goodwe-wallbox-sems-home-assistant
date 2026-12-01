@@ -1,3 +1,10 @@
+# 3.0.9 - Native TCP status frame compatibility
+
+- Accept 239-byte and 247-byte status frames (commands 104 and 2104) while preserving serial and checksum validation.
+- Confirmed by the reporter on a GW11K-HCA with Wi-Fi firmware 3.00.16 (#38).
+
+---
+
 # 3.0.8 — Cloud reliability and Fast power limits
 
 ## Fixes
