@@ -1,3 +1,11 @@
+# 3.0.10 - Cloud status timeout recovery
+
+- Recover cloud Start and charging-mode changes when the legacy status read times out. The integration uses the validated SEMS+ observation path, with device identity and freshness checks, before sending a command.
+- The legacy status route is skipped for five minutes after the timeout. Recovery only retries reads.
+- GregoryDC confirmed that cloud Start and changing the charging mode work on the reported wallbox. See #36.
+
+---
+
 # 3.0.9 - Native TCP status frame compatibility
 
 - Accept 239-byte and 247-byte status frames (commands 104 and 2104) while preserving serial and checksum validation.

@@ -24,6 +24,10 @@ class IncompleteCloudReport(ConnectionError):
     """The matching legacy device report no longer supplies a report timestamp."""
 
 
+class LegacyStatusTimeout(ConnectionError):
+    """The legacy status HTTP request timed out after authentication."""
+
+
 class CloudAuthenticationError(ConnectionError):
     """Credentials were rejected; transport switching cannot repair the account."""
 
@@ -60,18 +64,21 @@ class CloudObservationReader:
                 token = self._token_provider()
                 if not isinstance(token, dict) or not token.get("token"):
                     raise ConnectionError("Shared SEMS session is unavailable")
-                response = self._request_gate.request(self._session.post,
-                    STATUS_URL, retry_read=True,
-                    headers={
-                        "User-Agent": SEMS_USER_AGENT,
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                        "token": json.dumps(token),
-                    },
-                    json={"sn": serial},
-                    timeout=request_timeout(15),
-                    allow_redirects=False,
-                )
+                try:
+                    response = self._request_gate.request(self._session.post,
+                        STATUS_URL, retry_read=True,
+                        headers={
+                            "User-Agent": SEMS_USER_AGENT,
+                            "Content-Type": "application/json",
+                            "Accept": "application/json",
+                            "token": json.dumps(token),
+                        },
+                        json={"sn": serial},
+                        timeout=request_timeout(15),
+                        allow_redirects=False,
+                    )
+                except requests.exceptions.Timeout as exc:
+                    raise LegacyStatusTimeout("Legacy SEMS status request timed out") from exc
                 if response.status_code in (401, 403):
                     if attempt == 0:
                         self._token_rejected()
