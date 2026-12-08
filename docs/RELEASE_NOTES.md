@@ -1,3 +1,11 @@
+# 3.0.11b1 - Cloud setting recovery
+
+- Recover from an uncertain cloud setting such as R0305. After 60 seconds from the end of the request, a fresh configuration read with a valid charging mode allows a new explicit write. The original command is never replayed.
+- Keep the charging mode unknown when the cloud omits it and log one warning per continuous occurrence.
+- HP840 validation: 1,941 tests and a Home Assistant cloud-settings smoke check passed. HCA G2 hardware confirmation is pending (#41).
+
+---
+
 # 3.0.10 - Cloud status timeout recovery
 
 - Recover cloud Start and charging-mode changes when the legacy status read times out. The integration uses the validated SEMS+ observation path, with device identity and freshness checks, before sending a command.
