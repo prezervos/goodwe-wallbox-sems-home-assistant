@@ -14,6 +14,7 @@ import hashlib
 import json
 import logging
 import math
+from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 import re
 import threading
@@ -64,6 +65,18 @@ _PATH_CENTRALIZED_PAGE = "sems-plant/api/web/device/centralized/page"
 
 _RequestTimeout = 30   # seconds for status reads
 _SetModeTimeout = 90   # seconds for EU gateway set-mode (device can take 60-90s to respond)
+
+
+
+_PENDING_MODE_EDIT_SECONDS = 60.0
+
+
+@dataclass
+class _PendingModeEdit:
+    """Track fields sent in one write and its readback deadline."""
+
+    fields: dict
+    deadline: float = math.inf
 
 
 def _response_json(response):
@@ -495,6 +508,9 @@ class SemsApi:
             return
         if reported is None:
             reported = self.get_data_gen2(serial)
+        if not isinstance(reported, dict) or reported.get("sn") != serial:
+            raise ModeVerificationError("Previous cloud setting is not yet confirmed")
+        mode = reported.get("_reported_charge_mode", reported.get("chargeMode"))
 
         def matches_sent(field, expected):
             actual = (reported.get("_reported_charge_mode", reported.get(field))
@@ -515,9 +531,14 @@ class SemsApi:
                 return actual.is_integer() and actual == expected
             return abs(actual - expected) < 0.001
 
-        if (not isinstance(reported, dict) or reported.get("sn") != serial
-                or not all(matches_sent(key, value) for key, value in pending.items())):
-            raise ModeVerificationError("Previous cloud setting is not yet confirmed")
+        if not all(matches_sent(key, value) for key, value in pending.fields.items()):
+            if (time.monotonic() < pending.deadline
+                    or type(mode) is not int or mode not in (0, 1, 2)):
+                raise ModeVerificationError("Previous cloud setting is not yet confirmed")
+            _LOGGER.info(
+                "Previous cloud setting remained unconfirmed; allowing a new request "
+                "after fresh configuration read (reported mode=%s)", mode,
+            )
         self._pending_mode_edits.pop(serial, None)
 
     def _track_mode_setting(self, serial, candidate, send):
@@ -526,7 +547,8 @@ class SemsApi:
         The caller holds the API lock. Track only explicitly sent fields, so
         optional unsupported energy/SOC settings do not block a mode-only write.
         """
-        self._pending_mode_edits[serial] = candidate
+        pending = _PendingModeEdit(candidate)
+        self._pending_mode_edits[serial] = pending
         try:
             outcome = send()
         except CloudSettingError:
@@ -542,6 +564,9 @@ class SemsApi:
         except (CloudAuthenticationError, CloudRateLimitedError, OutOfRetries):
             self._pending_mode_edits.pop(serial, None)
             raise
+        finally:
+            # Give the wallbox a full readback window after the cloud call ends.
+            pending.deadline = time.monotonic() + _PENDING_MODE_EDIT_SECONDS
         if outcome in (SettingOutcome.REJECTED, SettingOutcome.NOT_SENT):
             self._pending_mode_edits.pop(serial, None)
             return False

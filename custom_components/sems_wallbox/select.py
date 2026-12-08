@@ -144,6 +144,7 @@ class InverterOperationModeEntity(CoordinatorEntity, SelectEntity):
         # Prevents regular polls from reverting the optimistic UI state.
         self._pending_mode: int | None = None
         self._pending_mode_set_at: float = 0.0
+        self._warned_unknown_mode = False
         _LOGGER.debug("Creating SelectEntity for Wallbox %s", self.sn)
 
     @property
@@ -337,13 +338,12 @@ class InverterOperationModeEntity(CoordinatorEntity, SelectEntity):
 
         if type(mode) is int and mode in _MODE_TO_OPTION:
             self._attr_current_option = _MODE_TO_OPTION[mode]
+            self._warned_unknown_mode = False
         else:
             self._attr_current_option = None
-            _LOGGER.warning(
-                "Unknown chargeMode %s for wallbox %s in coordinator update",
-                mode,
-                self.sn,
-            )
+            if not self._warned_unknown_mode:
+                self._warned_unknown_mode = True
+                _LOGGER.warning("Missing or invalid chargeMode for wallbox %s", self.sn)
 
         self.async_write_ha_state()
 
