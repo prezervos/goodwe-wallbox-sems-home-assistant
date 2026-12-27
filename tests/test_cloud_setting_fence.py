@@ -89,10 +89,46 @@ def test_uncertain_delivery_fences_following_compound_writes_but_not_stop(cloud,
     assert post.call_count == calls + 1
     state["max_energy"] = 10
     assert api.set_charge_mode_gen2("TEST", 0, 5)
-    assert api._pending_mode_edits["TEST"] == {"chargeMode": 0, "set_charge_power": 5}
+    assert api._pending_mode_edits["TEST"].fields == {"chargeMode": 0, "set_charge_power": 5}
     state["set_charge_power"] = 5
     api._confirm_previous_mode_edit("TEST")
     assert not api._pending_mode_edits
+
+
+@pytest.mark.parametrize("invalid", [None, {"sn": "OTHER", "chargeMode": 0},
+                                    {"sn": "TEST", "chargeMode": 0,
+                                     "_reported_charge_mode": None}])
+def test_expired_uncertain_write_requires_valid_read_before_new_write(
+        cloud, monkeypatch, invalid):
+    api, state, post = cloud
+    clock = Mock(return_value=100.0)
+    monkeypatch.setattr(module, "time", Mock(monotonic=clock))
+
+    def uncertain_reply(*args, **kwargs):
+        clock.return_value = 190.0  # Slow response must not consume the readback window.
+        return reply("R0305", False)
+
+    post.side_effect = uncertain_reply
+    with pytest.raises(module.CloudSettingError):
+        api.set_charge_mode_gen2("TEST", 1)
+    post.side_effect = None
+    clock.return_value = 249.0
+    with pytest.raises(ModeError):
+        api.edit_mode_parameter("TEST", 0, "soc_target", 80)
+
+    clock.return_value = 250.0
+    fresh_read = api.get_data_gen2.side_effect
+    api.get_data_gen2.side_effect = lambda serial: invalid
+    with pytest.raises(ModeError):
+        api.set_charge_mode_gen2("TEST", 2)
+    assert post.call_count == 1
+
+    state["max_energy"] = 7
+    api.get_data_gen2.side_effect = fresh_read
+    assert api.edit_mode_parameter("TEST", 0, "soc_target", 80)
+    assert post.call_count == 2
+    assert post.call_args.kwargs["json"]["maxEnergy"] == 7
+    assert post.call_args.kwargs["json"]["mode"] == 0
 
 
 def test_partial_edit_token_renewal_reuses_payload_without_reentering_its_own_fence(cloud):
@@ -101,7 +137,7 @@ def test_partial_edit_token_renewal_reuses_payload_without_reentering_its_own_fe
     assert api.edit_mode_parameter("TEST", 0, "max_energy", 10)
     assert post.call_count == 2
     assert post.call_args_list[0].kwargs["json"] == post.call_args_list[1].kwargs["json"]
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 10
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 10
 
 
 def test_pretransport_failure_does_not_leave_a_pending_write(cloud):
@@ -147,7 +183,7 @@ def test_malformed_companion_never_clears_pending_fence(cloud, invalid):
     state["max_energy"] = invalid
     with pytest.raises(ModeError):
         api.edit_mode_parameter("TEST", 0, "soc_target", 80)
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 1
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 1
     state["max_energy"] = 0
     with pytest.raises(ModeError):
         api.edit_mode_parameter("TEST", 0, "soc_target", 80)
@@ -185,7 +221,7 @@ def test_generation2_minimum_power_is_independent_of_pending_mode_edit(cloud):
     api.set_config_gen2 = Mock(return_value=True)
     assert api.set_minimum_power_checked("TEST", "2", True, "UTC")
     api.set_config_gen2.assert_called_once_with("TEST", ensureMinimumChargingPower=170)
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 10
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 10
     assert post.call_count == 1
 
 
@@ -222,7 +258,7 @@ def test_uncertain_first_attempt_never_replays_or_renews_token(cloud):
     api._invalidate_rejected_session = Mock()
     with pytest.raises(module.CloudSettingError):
         api.edit_mode_parameter("TEST", 0, "max_energy", 10)
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 10
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 10
     assert post.call_count == 1
     api._invalidate_rejected_session.assert_not_called()
 
@@ -255,7 +291,7 @@ def test_token_retry_transport_timeout_retains_its_own_delivery_risk(cloud):
     post.side_effect = [reply("C0602", False), requests.Timeout()]
     with pytest.raises(TimeoutError):
         api.edit_mode_parameter("TEST", 0, "max_energy", 10)
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 10
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 10
     assert post.call_count == 2
 
 
@@ -268,6 +304,6 @@ def test_foreign_detail_cannot_confirm_pending_write_through_real_mapper(cloud):
                                    "soc": 0, "chargePowerSetted": 11})
     with pytest.raises(module.CloudIdentityError):
         api.set_charge_mode_gen2("TEST", 1)
-    assert api._pending_mode_edits["TEST"]["max_energy"] == 10
+    assert api._pending_mode_edits["TEST"].fields["max_energy"] == 10
     assert post.call_count == 2
     assert post.call_args.args[0].endswith("/detail")

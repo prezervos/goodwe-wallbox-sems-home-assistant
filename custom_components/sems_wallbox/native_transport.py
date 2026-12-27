@@ -67,6 +67,7 @@ class NativeTransport:
         self._lock = asyncio.Lock()
         self._sequence = 0
         self._pending: asyncio.Future | None = None
+        self._explicit_stop = False
         self._predicate: Callable[[NativeStatus], bool] | None = None
         self._closed = False
         self.accepting = True
@@ -265,6 +266,10 @@ class NativeTransport:
                                 and self._predicate(self.latest)
                             ):
                                 if self._start_limit is None:
+                                    # The peer may close before the command coroutine resumes.
+                                    # Only a matching Stop report verifies zero load and currents.
+                                    if self._explicit_stop and self.latest.stopped:
+                                        self.session_guard.disarm()
                                     self._pending.set_result(self.latest)
                                 elif self._start_window.observe(
                                     packet.command, self.observed_at, True
@@ -559,6 +564,7 @@ class NativeTransport:
                 self._safety_stop_at = 0.0
                 self._start_window = StartObservationWindow()
                 self._predicate = self._confirmation(action, values, before)
+                self._explicit_stop = action == "stop"
                 self._pending = asyncio.get_running_loop().create_future()
                 try:
                     if action == "power":
@@ -586,7 +592,8 @@ class NativeTransport:
                         self._safety_stop_at = time.monotonic()
                     if action != "status":
                         await asyncio.sleep(0.3)
-                        await self._send("status")
+                        if action != "stop" or not self._pending.done():
+                            await self._send("status")
                     # Ordinary Stop may outlive the first status query. Recheck
                     # observations without replaying the control command; the
                     # device need not push its final idle state spontaneously.
@@ -613,8 +620,6 @@ class NativeTransport:
                     result = await self._pending
                     if action == "start":
                         self.session_guard.arm(self._start_limit)
-                    elif action == "stop":
-                        self.session_guard.disarm()
                     return result
                 except NativePowerLimitError:
                     # Stop was independently confirmed; keep the session for recovery.
@@ -632,6 +637,7 @@ class NativeTransport:
                     if self._pending is not None and not self._pending.done():
                         self._pending.cancel()
                     self._pending = None
+                    self._explicit_stop = False
                     self._predicate = None
                     self._start_limit = None
                     self._safety_stop = False

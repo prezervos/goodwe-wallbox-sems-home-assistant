@@ -1,3 +1,19 @@
+# 3.0.11b2 - TCP Stop and cloud setting recovery
+
+- Native TCP: Preserve a confirmed Stop if the wallbox disconnects immediately after reporting idle or finished with zero power and current. If the connection drops before confirmation, the charging state remains unverified.
+- Cloud (#41): After an uncertain setting write such as R0305, allow a new explicit write once 60 seconds have elapsed and a fresh configuration read returns a valid charging mode. The original command is never replayed. A missing or invalid charging mode stays unknown and is logged once per continuous occurrence.
+- Validation: 564 native TCP and cloud write-guard tests passed on HP840, including both Stop disconnect scenarios over loopback. HCA G2 verification of recovery after R0305 is pending.
+
+---
+
+# 3.0.11b1 - Cloud setting recovery
+
+- Recover from an uncertain cloud setting such as R0305. After 60 seconds from the end of the request, a fresh configuration read with a valid charging mode allows a new explicit write. The original command is never replayed.
+- Keep the charging mode unknown when the cloud omits it and log one warning per continuous occurrence.
+- HP840 validation: 1,941 tests and a Home Assistant cloud-settings smoke check passed. HCA G2 hardware confirmation is pending (#41).
+
+---
+
 # 3.0.10 - Cloud status timeout recovery
 
 - Recover cloud Start and charging-mode changes when the legacy status read times out. The integration uses the validated SEMS+ observation path, with device identity and freshness checks, before sending a command.
