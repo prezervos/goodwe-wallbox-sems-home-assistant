@@ -1,6 +1,8 @@
-# 3.0.11b2 - Native TCP Stop confirmation
+# 3.0.11b2 - TCP Stop and cloud setting recovery
 
-- Preserve a verified Stop result if the wallbox disconnects immediately after reporting idle or finished with zero power and current. A disconnect before confirmation still reports the charging state as unverified.
+- Native TCP: Preserve a confirmed Stop if the wallbox disconnects immediately after reporting idle or finished with zero power and current. If the connection drops before confirmation, the charging state remains unverified.
+- Cloud (#41): After an uncertain setting write such as R0305, allow a new explicit write once 60 seconds have elapsed and a fresh configuration read returns a valid charging mode. The original command is never replayed. A missing or invalid charging mode stays unknown and is logged once per continuous occurrence.
+- Validation: 564 native TCP and cloud write-guard tests passed on HP840, including both Stop disconnect scenarios over loopback. HCA G2 verification of recovery after R0305 is pending.
 
 ---
 
