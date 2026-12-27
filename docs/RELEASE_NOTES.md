@@ -1,3 +1,9 @@
+# 3.0.11b2 - Native TCP Stop confirmation
+
+- Preserve a verified Stop result if the wallbox disconnects immediately after reporting idle or finished with zero power and current. A disconnect before confirmation still reports the charging state as unverified.
+
+---
+
 # 3.0.11b1 - Cloud setting recovery
 
 - Recover from an uncertain cloud setting such as R0305. After 60 seconds from the end of the request, a fresh configuration read with a valid charging mode allows a new explicit write. The original command is never replayed.
