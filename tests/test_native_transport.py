@@ -1765,3 +1765,55 @@ async def test_closing_peer_is_unavailable_before_receive_cleanup_runs():
         await server.async_close()
         await device.close()
         await task
+
+
+async def test_confirmed_stop_followed_by_eof():
+    """Keep confirmation when the peer closes immediately after an idle report."""
+
+    class ClosingDevice(Device):
+        async def status(self):
+            await super().status()
+            if 5 in self.writes:
+                self.writer.close()
+
+    server = transport.NativeTransport(SERIAL, "127.0.0.1")
+    await server.async_listen("127.0.0.1", 0)
+    device = ClosingDevice()
+    device.state, device.power = 2, 38
+    await device.connect(server.port)
+    task = asyncio.create_task(device.run())
+    try:
+        await ready(server)
+        server.session_guard.adopt(4.2, 4.2, mode=0)
+        result = await server.async_command("stop", timeout=4)
+        assert result.stopped and device.writes == [5]
+        assert not server.available
+        assert server.session_guard.error is None
+        assert server.session_guard.phase == "stopped"
+    finally:
+        await server.async_close()
+        await device.close()
+        await task
+
+
+async def test_unconfirmed_stop_followed_by_eof():
+    """A disconnect before electrical confirmation still requires a warning."""
+    server = transport.NativeTransport(SERIAL, "127.0.0.1")
+    await server.async_listen("127.0.0.1", 0)
+    device = Device("disconnect")
+    device.state, device.power = 2, 38
+    await device.connect(server.port)
+    task = asyncio.create_task(device.run())
+    try:
+        await ready(server)
+        server.session_guard.adopt(4.2, 4.2, mode=0)
+        with pytest.raises(ConnectionError, match="Native peer disconnected"):
+            await server.async_command("stop", timeout=4)
+        assert device.writes == [5]
+        assert not server.available
+        assert "unverified" in server.session_guard.error
+        assert server.session_guard.phase == "unverified"
+    finally:
+        await server.async_close()
+        await device.close()
+        await task
