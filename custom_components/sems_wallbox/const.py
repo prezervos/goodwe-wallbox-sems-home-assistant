@@ -23,6 +23,7 @@ CONN_TYPE_MODBUS = "modbus"
 CONF_MODBUS_HOST = "modbus_host"
 CONF_MODBUS_PORT = "modbus_port"
 CONF_MODBUS_DEVICE_ID = "modbus_device_id"
+CONF_MODBUS_DIRECT_START = "modbus_direct_start"
 DEFAULT_MODBUS_PORT = 502
 DEFAULT_MODBUS_DEVICE_ID = 247  # 0xF7 -- empirically discovered for GoodWe AC Wallbox Gen2
 

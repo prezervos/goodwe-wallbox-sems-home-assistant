@@ -98,6 +98,7 @@
         "title": "General settings (1/2 with TCP enabled)",
         "description": "Configure update intervals and charging preferences.\n\n**With native TCP enabled, configuration has two pages.** Confirm this page to continue to step 2: TCP connection and automatic cloud fallback. Changes are saved only after you confirm the second page. Closing the dialog before then discards the pending changes.\n\n**With native TCP disabled, confirming this page saves the settings immediately; there is no second page.**",
         "data": {
+          "modbus_direct_start": "Direct Modbus Start (experimental)",
           "scan_interval": "Idle update interval (seconds)",
           "scan_interval_charging": "Charging update interval (seconds)",
           "plant_id": "Plant ID",
@@ -106,6 +107,7 @@
           "native_enabled": "Enable native TCP controls (development)"
         },
         "data_description": {
+          "modbus_direct_start": "Send Start without a preceding Stop. Use only to test wallbox compatibility.",
           "scan_interval": "Normal cloud/Modbus polling interval when idle. Local TCP uses 5 seconds, or 2 seconds while power protection is active. Verified MQTT telemetry can temporarily double the backup HTTP interval; control actions can request an earlier update.",
           "scan_interval_charging": "Normal cloud/Modbus polling interval while charging. Local TCP uses its own 2/5-second safety polling. Verified MQTT telemetry can temporarily double the backup HTTP interval.",
           "plant_id": "Shows the known or manually overridden value. You can edit it; leave empty to use automatic detection.",

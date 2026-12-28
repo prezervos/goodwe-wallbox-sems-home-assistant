@@ -25,6 +25,7 @@ from .const import (
     CONF_MODBUS_HOST,
     CONF_MODBUS_PORT,
     CONF_MODBUS_DEVICE_ID,
+    CONF_MODBUS_DIRECT_START,
     DEFAULT_MODBUS_PORT,
     DEFAULT_SCAN_INTERVAL_IDLE,
     DEFAULT_SCAN_INTERVAL_CHARGING,
@@ -733,6 +734,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Required(CONF_SCAN_INTERVAL_CHARGING, default=current_charging): NumberSelector(
                     NumberSelectorConfig(min=5, max=120, step=1, mode=NumberSelectorMode.BOX)
                 ),
+                **({
+                    vol.Optional(CONF_MODBUS_DIRECT_START, default=self.config_entry.options.get(
+                        CONF_MODBUS_DIRECT_START, False)): bool,
+                } if self.config_entry.data.get(CONF_CONNECTION_TYPE) == CONN_TYPE_MODBUS else {}),
                 vol.Optional(CONF_PLANT_ID, default=current_plant_id): str,
                 vol.Optional(CONF_PRODUCT_MODEL, default=current_model): str,
             }),

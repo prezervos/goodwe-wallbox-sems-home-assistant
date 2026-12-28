@@ -98,6 +98,7 @@
         "title": "Allgemeine Einstellungen (1/2 bei aktiviertem TCP)",
         "description": "Konfigurieren Sie Aktualisierungsintervalle und Ladeeinstellungen.\n\n**Bei aktiviertem nativem TCP umfasst die Konfiguration zwei Seiten.** Bestätigen Sie diese Seite, um mit Schritt 2 fortzufahren: TCP-Verbindung und automatischer Wechsel bei Cloud-Ausfall. Änderungen werden erst nach Bestätigung der zweiten Seite gespeichert. Wenn Sie den Dialog vorher schließen, werden die ausstehenden Änderungen verworfen.\n\n**Bei deaktiviertem nativem TCP speichert die Bestätigung dieser Seite die Einstellungen sofort; es gibt keine zweite Seite.**",
         "data": {
+          "modbus_direct_start": "Direkter Modbus-Start (experimentell)",
           "scan_interval": "Aktualisierungsintervall im Leerlauf (Sekunden)",
           "scan_interval_charging": "Aktualisierungsintervall während des Ladens (Sekunden)",
           "plant_id": "Plant ID",
@@ -106,6 +107,7 @@
           "native_enabled": "Native TCP-Steuerung aktivieren (Entwicklung)"
         },
         "data_description": {
+          "modbus_direct_start": "Sendet den Startbefehl ohne vorherigen Stoppbefehl. Nur zum Testen der Wallbox-Kompatibilität verwenden.",
           "scan_interval": "Cloud-/Modbus-Abfrageintervall. Lokales TCP nutzt 5 Sekunden, bei aktivem Leistungsschutz 2 Sekunden. Verifiziertes MQTT kann das HTTP-Ersatzintervall verdoppeln.",
           "scan_interval_charging": "Cloud-/Modbus-Abfrageintervall. Lokales TCP nutzt 5 Sekunden, bei aktivem Leistungsschutz 2 Sekunden. Verifiziertes MQTT kann das HTTP-Ersatzintervall verdoppeln.",
           "plant_id": "Zeigt den erkannten oder manuell eingetragenen Wert. Sie können ihn ändern; leer lassen für die automatische Erkennung.",

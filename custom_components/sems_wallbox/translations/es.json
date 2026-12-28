@@ -98,6 +98,7 @@
         "title": "Ajustes generales (1/2 con TCP activado)",
         "description": "Configure los intervalos de actualización y las preferencias de carga.\n\n**Con TCP nativo activado, la configuración tiene dos páginas.** Confirme esta página para continuar al paso 2: conexión TCP y cambio automático cuando falle la nube. Los cambios solo se guardan al confirmar la segunda página. Si cierra el diálogo antes, se descartan los cambios pendientes.\n\n**Con TCP nativo desactivado, al confirmar esta página se guardan los ajustes inmediatamente; no hay segunda página.**",
         "data": {
+          "modbus_direct_start": "Inicio directo por Modbus (experimental)",
           "scan_interval": "Intervalo de actualización en reposo (segundos)",
           "scan_interval_charging": "Intervalo de actualización durante la carga (segundos)",
           "plant_id": "Plant ID",
@@ -106,6 +107,7 @@
           "native_enabled": "Activar controles TCP nativos (desarrollo)"
         },
         "data_description": {
+          "modbus_direct_start": "Envía la orden de inicio sin una orden de parada previa. Úsalo solo para comprobar la compatibilidad del cargador.",
           "scan_interval": "Intervalo de consulta a la nube/Modbus. TCP local usa 5 segundos, o 2 con protección de potencia activa. MQTT verificado puede duplicar el intervalo HTTP de respaldo.",
           "scan_interval_charging": "Intervalo de consulta a la nube/Modbus. TCP local usa 5 segundos, o 2 con protección de potencia activa. MQTT verificado puede duplicar el intervalo HTTP de respaldo.",
           "plant_id": "Muestra el valor detectado o configurado manualmente. Puede modificarlo; deje el campo vacío para usar la detección automática.",

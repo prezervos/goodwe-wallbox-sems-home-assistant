@@ -624,6 +624,25 @@ def test_unknown_mode_clears_old_fast_after_pending_window(report):
     assert entity._pending_mode is None
 
 
+def test_missing_mode_warns_once_until_valid_mode_returns(caplog):
+    entity = _make_entity()
+    report = entity.coordinator.data[SAMPLE_SN]
+    report.pop("chargeMode", None)
+    for _ in range(3):
+        entity._handle_coordinator_update()
+        assert entity._attr_current_option is None
+
+    report["chargeMode"] = 0
+    entity._handle_coordinator_update()
+    assert entity._attr_current_option == "fast"
+
+    report.pop("chargeMode")
+    entity._handle_coordinator_update()
+    assert entity._attr_current_option is None
+    assert sum("Missing or invalid chargeMode" in record.message
+               for record in caplog.records) == 2
+
+
 def test_missing_mode_constructs_unknown_option_not_literal_none():
     entity = _make_entity(chargeMode=None)
     assert entity._attr_current_option is None

@@ -20,6 +20,7 @@ from .const import (
     CONF_MODBUS_HOST,
     CONF_MODBUS_PORT,
     CONF_MODBUS_DEVICE_ID,
+    CONF_MODBUS_DIRECT_START,
     DEFAULT_MODBUS_PORT,
     DEFAULT_MODBUS_DEVICE_ID,
     CONF_PILE_GENERATION,
@@ -75,7 +76,8 @@ async def _async_setup_modbus(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     device_id = int(entry.data.get(CONF_MODBUS_DEVICE_ID, DEFAULT_MODBUS_DEVICE_ID))
 
     client = WallboxModbusClient(
-        host, port, device_id, expected_serial=entry.data[CONF_STATION_ID]
+        host, port, device_id, expected_serial=entry.data[CONF_STATION_ID],
+        direct_start=entry.options.get(CONF_MODBUS_DIRECT_START, False),
     )
     coordinator = ModbusUpdateCoordinator(hass, entry, client)
     await _async_setup_mode_policy(hass, entry, coordinator, client, modbus=True)
