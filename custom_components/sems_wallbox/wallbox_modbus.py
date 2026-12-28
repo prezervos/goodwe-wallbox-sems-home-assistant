@@ -108,11 +108,13 @@ class WallboxModbusClient:
     """
 
     def __init__(self, host: str, port: int = DEFAULT_MODBUS_PORT,
-                 device_id: int = DEFAULT_MODBUS_DEVICE_ID, *, expected_serial: str | None = None) -> None:
+                 device_id: int = DEFAULT_MODBUS_DEVICE_ID, *, expected_serial: str | None = None,
+                 direct_start: bool = False) -> None:
         self._host = host
         self._port = port
         self._device_id = device_id
         self._expected_serial = expected_serial
+        self._direct_start = direct_start
         self._closed = False
         # Prevent this integration's polling and controls from opening overlapping
         # connections. Other clients and firmware connection limits are external.
@@ -261,13 +263,13 @@ class WallboxModbusClient:
     def write_start_stop(self, start: bool) -> bool:
         """Start (True) or stop (False) charging. Reg 10060: 2=start, 1=stop.
 
-        For the start command a pre-reset to 1 is sent first within the same
+        By default a pre-reset to 1 is sent first within the same
         TCP connection.  The wallbox firmware sometimes ignores a direct 0→2
         transition; issuing 1→2 (the same sequence the user performs manually
         when pressing OFF then ON) ensures reliable start.
         """
-        if not start:
-            return self._write(10060, 1)
+        if not start or self._direct_start:
+            return self._write(10060, 2 if start else 1)
         # Start: pre-reset to 1 then write 2 in a single connection under the lock.
         with serialized_request(self._lock):
             try:

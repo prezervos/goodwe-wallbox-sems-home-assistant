@@ -173,3 +173,47 @@ def test_automatic_phase_switching_preserves_register_enable_contract(enabled, r
     client._write = Mock(return_value=True)
     assert client.write_phase_switch(enabled=enabled)
     client._write.assert_called_once_with(10023, raw)
+
+
+@pytest.mark.parametrize(
+    ("direct", "start", "values"),
+    [(False, True, [1, 2]), (True, True, [2]), (True, False, [1])],
+)
+def test_start_sequence_checks_serial_before_fc6(direct, start, values):
+    client = module.WallboxModbusClient(
+        "private-host", expected_serial="TEST", direct_start=direct
+    )
+    wire = Mock()
+    client._make_client = Mock(return_value=wire)
+    read = wire.read_holding_registers.return_value
+    read.isError.return_value = False
+    read.registers = [0x5445, 0x5354, 0, 0, 0, 0, 0, 0]
+    wire.write_register.return_value.isError.return_value = False
+
+    assert client.write_start_stop(start)
+    events = client.diagnostics()["recent_events"]
+    assert [(e["function"], e["address"], e.get("value")) for e in events
+            if e["event"] in ("read_request", "write_request")] == [
+        (3, 10040, None), *((6, 10060, value) for value in values),
+    ]
+    wire.close.assert_called_once()
+
+
+@pytest.mark.parametrize("wrong_serial", [True, False])
+def test_direct_start_never_writes_to_wrong_device_or_replays_lost_ack(wrong_serial):
+    client = module.WallboxModbusClient(
+        "private-host", expected_serial="TEST", direct_start=True
+    )
+    wire = Mock()
+    client._make_client = Mock(return_value=wire)
+    read = wire.read_holding_registers.return_value
+    read.isError.return_value = False
+    read.registers = [0x5445, 0x5354 if not wrong_serial else 0, 0, 0, 0, 0, 0, 0]
+    wire.write_register.side_effect = OSError("lost ACK")
+
+    assert not client.write_start_stop(True)
+    if wrong_serial:
+        wire.write_register.assert_not_called()
+    else:
+        wire.write_register.assert_called_once_with(10060, 2, device_id=247)
+    wire.close.assert_called_once()

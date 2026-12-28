@@ -1,3 +1,11 @@
+# 3.0.11b3 - Experimental direct Modbus Start
+
+- Add an experimental, opt-in **Direct Modbus Start** option for Local Modbus TCP (#16). Enable it in the integration options. Start verifies the enrolled serial and sends one FC6 write of 10060=2, skipping the preceding 10060=1. Telemetry still confirms the outcome. The default sequence and explicit Stop are unchanged.
+- Includes the preceding beta fixes for native TCP Stop confirmation after disconnect and cloud write recovery after R0305 (#41).
+- Modbus hardware comparison is pending. Local tests verify command order, serial mismatch handling and no replay after a lost acknowledgement.
+
+---
+
 # 3.0.11b2 - TCP Stop and cloud setting recovery
 
 - Native TCP: Preserve a confirmed Stop if the wallbox disconnects immediately after reporting idle or finished with zero power and current. If the connection drops before confirmation, the charging state remains unverified.

@@ -98,6 +98,7 @@
         "title": "Obecné nastavení (1/2 při zapnutém TCP)",
         "description": "Nastavte intervaly aktualizace a předvolby nabíjení.\n\n**Se zapnutým nativním TCP má nastavení dvě stránky.** Potvrzením této stránky pokračujete na krok 2: TCP připojení a automatický přechod při výpadku cloudu. Změny se uloží až po potvrzení druhé stránky. Zavření dialogu před dokončením neuložené změny zahodí.\n\n**S vypnutým nativním TCP se nastavení uloží potvrzením této stránky; druhá stránka se nezobrazí.**",
         "data": {
+          "modbus_direct_start": "Přímý Modbus Start (experimentální)",
           "scan_interval": "Interval aktualizace v klidu (sekundy)",
           "scan_interval_charging": "Interval aktualizace při nabíjení (sekundy)",
           "plant_id": "Plant ID",
@@ -106,6 +107,7 @@
           "native_enabled": "Povolit nativní TCP ovládání (vývojová verze)"
         },
         "data_description": {
+          "modbus_direct_start": "Odešle Start bez předchozího příkazu Stop. Volba slouží k ověření kompatibility wallboxu.",
           "scan_interval": "Běžný interval dotazování cloudu/Modbusu v klidu. Místní TCP používá 5 sekund, při aktivní ochraně výkonu 2 sekundy. Ověřená MQTT telemetrie může dočasně zdvojnásobit záložní HTTP interval; ovládací příkaz může vyvolat dřívější aktualizaci.",
           "scan_interval_charging": "Běžný interval dotazování cloudu/Modbusu při nabíjení. Místní TCP používá vlastní bezpečnostní intervaly 2/5 sekund. Ověřená MQTT telemetrie může dočasně zdvojnásobit záložní HTTP interval.",
           "plant_id": "Zobrazuje rozpoznanou nebo ručně nastavenou hodnotu. Můžete ji upravit; prázdné pole použije automatickou detekci.",
